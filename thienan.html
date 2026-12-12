@@ -417,7 +417,7 @@ main section{animation:hienLen .25s ease}
       <select id="chonCoSoXem" onchange="doiCoSoXem()" title="Cơ sở đang xem" style="padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:600;max-width:170px">
         <option value="" style="color:#12294d;background:#fff">🏫 Tất cả cơ sở</option>
       </select>
-      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 12/12/2026 · v93</span>
+      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 12/12/2026 · v94</span>
       <span class="nguoi an-mobile" id="tenNguoi"></span>
       <button class="nutPhu" id="nutThongBao" style="display:none" onclick="moSoanThongBao()" title="Soạn thông báo hiện cho mọi người khi đăng nhập">📢 Thông báo</button>
       <button class="nutPhu" id="nutMoQuanLyMenu" style="display:none" onclick="moQuanLyMenu()" title="Đổi tên / ẩn-hiện các mục menu">⚙️ Menu</button>
@@ -6225,15 +6225,23 @@ function khoBoLoc(ds,coTT){
 }
 function khoVeKho(hang,kt){
   var T={nhap:0,sln:0,slx:0,slt:0,gvt:0,dong:0};
-  T.bTon=0; T.vTon=0;
-  hang.forEach(function(x){ var t=khoTon(x); if(khoNum(x.giaBan)>0){ T.bTon+=t*khoNum(x.giaBan); T.vTon+=t*khoNum(x.donGia); } T.nhap+=khoNum(x.giaTri); T.sln+=khoNum(x.slNhap); T.slx+=khoXuat(x); T.slt+=t; T.gvt+=t*khoNum(x.donGia); if(t>0) T.dong++; });
+  T.bTon=0; T.vTon=0; var K={nV:0,nB:0,xV:0,xB:0,tV:0,tB:0,thieu:0,nVp:0,xVp:0,tVp:0};
+  hang.forEach(function(x){ var t=khoTon(x); if(khoNum(x.giaBan)>0){ T.bTon+=t*khoNum(x.giaBan); T.vTon+=t*khoNum(x.donGia); } var dg=(typeof ktDonGia==='function')?ktDonGia(x):khoNum(x.donGia), gb=khoNum(x.giaBan), xu=khoXuat(x), ap=0, apB=0; (x.xuatApp||[]).forEach(function(e){ ap+=khoNum(e.sl); apB+=khoNum(e.sl)*(khoNum(e.giaBan)||gb); });
+    K.nV+=khoNum(x.giaTri)||dg*khoNum(x.slNhap); K.xV+=xu*dg; K.tV+=t*dg;
+    if(gb>0){ K.nVp+=khoNum(x.giaTri)||dg*khoNum(x.slNhap); K.xVp+=xu*dg; K.tVp+=t*dg; K.nB+=gb*khoNum(x.slNhap); K.xB+=apB+Math.max(0,xu-ap)*gb; K.tB+=t*gb; } else if(khoNum(x.slNhap)>0) K.thieu++;
+    T.nhap+=khoNum(x.giaTri); T.sln+=khoNum(x.slNhap); T.slx+=khoXuat(x); T.slt+=t; T.gvt+=t*khoNum(x.donGia); if(t>0) T.dong++; });
   var h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px">'
    +khoThe('Tổng nhập',khoTien(T.nhap)+' đ','#0369a1',T.sln+' sản phẩm · '+hang.length+' dòng')
    +khoThe('Đã xuất / bán',T.slx,'#be185d','sản phẩm')
    +khoThe('Còn tồn',T.slt,'#047857',T.dong+' dòng còn hàng')
    +khoThe('Giá trị tồn (giá vốn)',khoTien(T.gvt)+' đ','#b45309','tồn × đơn giá nhập')
-   +khoThe('Giá trị bán dự kiến (tồn)',khoTien(T.bTon)+' đ','#7c3aed','lãi gộp dự kiến '+khoTien(T.bTon-T.vTon)+' đ · hàng đã nhập giá bán')
    +khoThe('Cần kiểm tra',kt.length,kt.length?'#dc2626':'#6b7280','dòng sổ chưa khớp')+'</div>';
+  var td=function(v,c,b){ return '<td class="tien" style="font-size:14px;'+(c?'color:'+c+';':'')+(b?'font-weight:800;':'')+'">'+khoTien(v)+'</td>'; };
+  h+='<div class="the cuonBang" style="margin-bottom:12px"><table class="nho"><thead><tr><th>Tổng hợp tiền hàng</th><th class="tien">Giá nhập (vốn)</th><th class="tien">Giá bán</th><th class="tien">Lãi gộp</th></tr></thead><tbody>'
+   +'<tr><td><b>Tổng cộng</b> (đã nhập kho)</td>'+td(K.nV)+td(K.nB)+td(K.nB-K.nVp,'#6b7280')+'</tr>'
+   +'<tr style="background:#fde8ec"><td><b>✅ Đã bán</b></td>'+td(K.xV,'#be185d',1)+td(K.xB,'#be185d',1)+td(K.xB-K.xVp,K.xB-K.xVp<0?'#b91c1c':'#0f7a4d',1)+'</tr>'
+   +'<tr style="background:#e8f5ef"><td><b>📦 Còn lại, chưa bán</b></td>'+td(K.tV,'#047857',1)+td(K.tB,'#047857',1)+td(K.tB-K.tVp,'#0f7a4d',1)+'</tr></tbody></table>'
+   +'<div style="font-size:12px;color:#6b7280;padding:6px 10px;line-height:1.55">• <b>Giá nhập còn lại</b> = tiền vốn đang nằm trong hàng chưa bán. <b>Giá bán chưa bán</b> = số tiền sẽ thu được nếu bán hết hàng còn lại theo giá bán đã nhập.<br>• Giá bán/lãi gộp chỉ tính các dòng đã nhập giá bán'+(K.thieu?' — còn <b style="color:#b45309">'+K.thieu+' dòng chưa có giá bán</b> nên chưa được tính vào cột Giá bán.':'.')+'</div></div>';
   var ds=khoLoc(KHO.view==='kt'?kt:hang);
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><button class="nutChinh" onclick="khoSua(null,\'hang\')">➕ Nhập hàng</button><button class="nutPhu" onclick="khoChonFile()">📥 Nhập từ Excel</button><button class="nutPhu" onclick="khoXuatExcel()">⬇ Tải Excel</button>'+khoBoLoc(KHO.ds.filter(function(x){return !khoLaKhac(x);}),true)+'</div>'
    +'<input type="file" id="khoFile" accept=".xlsx,.xls" style="display:none" onchange="khoDocFile(this)">';
