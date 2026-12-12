@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+p<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -417,7 +417,7 @@ main section{animation:hienLen .25s ease}
       <select id="chonCoSoXem" onchange="doiCoSoXem()" title="Cơ sở đang xem" style="padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:600;max-width:170px">
         <option value="" style="color:#12294d;background:#fff">🏫 Tất cả cơ sở</option>
       </select>
-      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 11/12/2026 · v91</span>
+      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 12/12/2026 · v92</span>
       <span class="nguoi an-mobile" id="tenNguoi"></span>
       <button class="nutPhu" id="nutThongBao" style="display:none" onclick="moSoanThongBao()" title="Soạn thông báo hiện cho mọi người khi đăng nhập">📢 Thông báo</button>
       <button class="nutPhu" id="nutMoQuanLyMenu" style="display:none" onclick="moQuanLyMenu()" title="Đổi tên / ẩn-hiện các mục menu">⚙️ Menu</button>
@@ -5623,9 +5623,10 @@ function ktThu(n,m){
   return {hp:hp,hpA:hpA,hpF:hpF,piano:P,guitar:G,organ:O,banKhac:BK,ban:P+G+O+BK,khac:khac+tay,dt:hp+P+G+O+BK+khac+tay};
 }
 function ktDonGia(x){ var dg=khoNum(x.donGia); if(!dg&&khoNum(x.slNhap)) dg=khoNum(x.giaTri)/khoNum(x.slNhap); return dg||0; }
-function ktGV(n,m){
+function ktLoaiDan(x){ var b=boDauJS((x.ten||'')+' '+(x.ma||'')); return b.indexOf('piano')>=0?'piano':(b.indexOf('guitar')>=0?'guitar':(b.indexOf('organ')>=0?'organ':'banKhac')); }
+function ktGV(n,m,loai){
   var k=_tcKey(n,m), s=0;
-  KHO.ds.forEach(function(x){ if(khoLaKhac(x)) return; var dg=ktDonGia(x), fx=(x.tonFile==null||x.tonFile==='')?0:Math.max(0,khoNum(x.slNhap)-khoNum(x.tonFile));
+  KHO.ds.forEach(function(x){ if(khoLaKhac(x)) return; if(loai&&ktLoaiDan(x)!==loai) return; var dg=ktDonGia(x), fx=(x.tonFile==null||x.tonFile==='')?0:Math.max(0,khoNum(x.slNhap)-khoNum(x.tonFile));
     if(fx>0&&String(x.ngay||'').slice(0,7)===k) s+=fx*dg;
     (x.xuatApp||[]).forEach(function(e){ if(String(e.ngay||'').slice(0,7)===k) s+=khoNum(e.sl)*dg; }); });
   return s;
@@ -5704,6 +5705,14 @@ function ktVeDT(){
   var n=KT.nam, kq=ktKQ(n), hcs=ktHPCS(n);
   var h='<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="nutPhu" onclick="tcMo(\'thu\')">➕ Nhập / sửa sổ thu</button><button class="nutPhu" onclick="ktXuatDT()">⬇ Tải Excel</button></div>';
   h+=ktBang('Nguồn doanh thu',[ktDong('Học phí các lớp',kq,function(x){return x.t.hp;}),ktDong('Bán Piano',kq,function(x){return x.t.piano;}),ktDong('Bán Guitar',kq,function(x){return x.t.guitar;}),ktDong('Bán Organ',kq,function(x){return x.t.organ;}),ktDong('Bán nhạc cụ & phụ kiện khác',kq,function(x){return x.t.banKhac;}),ktDong('Dịch vụ âm thanh, sự kiện, thu khác',kq,function(x){return x.t.khac;}),ktDong('TỔNG DOANH THU',kq,function(x){return x.t.dt;},'t')]);
+  var LD=[['piano','Piano'],['guitar','Guitar'],['organ','Organ'],['banKhac','Nhạc cụ & phụ kiện khác']], dg=[], gvT=[0], lgT=[0];
+  h+='<div style="font-weight:800;color:#12294d;margin:6px 0">Bán nhạc cụ: doanh thu trừ giá vốn = lãi gộp</div>';
+  LD.forEach(function(l){ var gv=[0], lg=[0]; for(var m=1;m<=12;m++){ gv[m]=ktGV(n,m,l[0]); lg[m]=kq.m[m].t[l[0]]-gv[m]; gvT[m]=(gvT[m]||0)+gv[m]; lgT[m]=(lgT[m]||0)+lg[m]; }
+    dg.push(['Giá vốn '+l[1],gv,ktSum(gv.slice(1)),'k']); dg.push(['Lãi gộp '+l[1],lg,ktSum(lg.slice(1)),'ln']); });
+  dg.push(['TỔNG GIÁ VỐN NHẠC CỤ',gvT,ktSum(gvT.slice(1)),'t']); dg.push(['TỔNG LÃI GỘP BÁN NHẠC CỤ',lgT,ktSum(lgT.slice(1)),'ln']);
+  h+=ktBang('Bán nhạc cụ',dg);
+  var bT=kq.tot.ban, gT=ktSum(gvT.slice(1));
+  h+='<div style="font-size:13px;margin:-4px 0 12px;color:#48566b">Doanh thu bán nhạc cụ <b>'+ktMoney(bT)+'</b> − giá vốn <b>'+ktMoney(gT)+'</b> = lãi gộp <b style="color:'+ktMau(bT-gT)+'">'+ktMoney(bT-gT)+'</b>'+(bT?' (biên lãi '+Math.round((bT-gT)/bT*100)+'%)':'')+'. Giá vốn lấy từ Kho hàng, xếp loại theo tên hàng (Piano/Guitar/Organ).</div>';
   var cs=Object.keys(hcs); h+='<div style="font-weight:800;color:#12294d;margin:6px 0">Học phí theo cơ sở (từ phiếu thu trong app)</div>';
   if(!cs.length) h+='<div class="the trong" style="padding:14px">Chưa có phiếu thu năm '+n+'.</div>';
   else{ var d=cs.map(function(c){ var a=[0]; for(var m=1;m<=12;m++) a[m]=hcs[c][m]||0; return [esc(c),a,ktSum(a.slice(1))]; }); h+=ktBang('Cơ sở',d); }
@@ -6216,12 +6225,14 @@ function khoBoLoc(ds,coTT){
 }
 function khoVeKho(hang,kt){
   var T={nhap:0,sln:0,slx:0,slt:0,gvt:0,dong:0};
-  hang.forEach(function(x){ var t=khoTon(x); T.nhap+=khoNum(x.giaTri); T.sln+=khoNum(x.slNhap); T.slx+=khoXuat(x); T.slt+=t; T.gvt+=t*khoNum(x.donGia); if(t>0) T.dong++; });
+  T.bTon=0; T.vTon=0;
+  hang.forEach(function(x){ var t=khoTon(x); if(khoNum(x.giaBan)>0){ T.bTon+=t*khoNum(x.giaBan); T.vTon+=t*khoNum(x.donGia); } T.nhap+=khoNum(x.giaTri); T.sln+=khoNum(x.slNhap); T.slx+=khoXuat(x); T.slt+=t; T.gvt+=t*khoNum(x.donGia); if(t>0) T.dong++; });
   var h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px">'
    +khoThe('Tổng nhập',khoTien(T.nhap)+' đ','#0369a1',T.sln+' sản phẩm · '+hang.length+' dòng')
    +khoThe('Đã xuất / bán',T.slx,'#be185d','sản phẩm')
    +khoThe('Còn tồn',T.slt,'#047857',T.dong+' dòng còn hàng')
    +khoThe('Giá trị tồn (giá vốn)',khoTien(T.gvt)+' đ','#b45309','tồn × đơn giá nhập')
+   +khoThe('Giá trị bán dự kiến (tồn)',khoTien(T.bTon)+' đ','#7c3aed','lãi gộp dự kiến '+khoTien(T.bTon-T.vTon)+' đ · hàng đã nhập giá bán')
    +khoThe('Cần kiểm tra',kt.length,kt.length?'#dc2626':'#6b7280','dòng sổ chưa khớp')+'</div>';
   var ds=khoLoc(KHO.view==='kt'?kt:hang);
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><button class="nutChinh" onclick="khoSua(null,\'hang\')">➕ Nhập hàng</button><button class="nutPhu" onclick="khoChonFile()">📥 Nhập từ Excel</button><button class="nutPhu" onclick="khoXuatExcel()">⬇ Tải Excel</button>'+khoBoLoc(KHO.ds.filter(function(x){return !khoLaKhac(x);}),true)+'</div>'
@@ -6230,19 +6241,18 @@ function khoVeKho(hang,kt){
   if(!ds.length) return h+'<div class="the trong" style="padding:20px">Không có dòng nào khớp bộ lọc.</div>';
   var c=function(w){ return '<col style="width:'+w+'%">'; };
   h+='<div style="font-size:12px;color:#48566b;margin-bottom:6px;display:flex;gap:14px;flex-wrap:wrap"><span><span style="display:inline-block;width:12px;height:12px;background:#fff;border:1px solid #cbd5e1;vertical-align:middle"></span> Còn nguyên</span><span><span style="display:inline-block;width:12px;height:12px;background:#fff4d6;border:1px solid #e5c76b;vertical-align:middle"></span> Đã xuất một phần</span><span><span style="display:inline-block;width:12px;height:12px;background:#fde8ec;border:1px solid #f0a3b1;vertical-align:middle"></span> Đã xuất hết</span></div>';
-  var sT={sn:0,sx:0,st:0,gv:0};
+  var sT={sn:0,sx:0,st:0,gv:0,gb:0};
   var rows=ds.slice(0,KHO.lim).map(function(x){
     var t=khoTon(x), xu=khoXuat(x), id=esc(x.id), kq=khoCanKT(x);
-    sT.sn+=khoNum(x.slNhap); sT.sx+=xu; sT.st+=t; sT.gv+=khoNum(x.giaTri);
+    sT.sn+=khoNum(x.slNhap); sT.sx+=xu; sT.st+=t; sT.gv+=khoNum(x.giaTri); sT.gb+=khoNum(x.giaBan)*khoNum(x.slNhap);
     var ghi=(x.ghiChu?'<div>'+esc(x.ghiChu)+'</div>':'')+(x.xuatApp&&x.xuatApp.length?x.xuatApp.map(function(e){ return '<div style="color:#be185d">Xuất '+esc(e.sl)+' · '+esc(e.khach||'')+(e.ngay?' · '+khoNgayVN(e.ngay):'')+'</div>'; }).join(''):'')+(kq?x.canKT.map(function(m){ return '<div style="color:#dc2626">⚠ '+esc(m)+'</div>'; }).join(''):'');
     var nen=(khoNum(x.slNhap)>0&&t===0)?'background:#fde8ec;color:#7f1d1d':(xu>0?'background:#fff4d6':'');
     return '<tr'+(nen?' style="'+nen+'"':'')+'><td>'+esc(x.stt||'')+'</td><td style="white-space:nowrap">'+esc(khoNgayVN(x.ngay).replace(/\/20(\d\d)$/,'/$1'))+'</td><td>'+esc(x.soHD||'')+'</td><td>'+esc(x.ncc||'')+'</td><td>'+esc(x.ma||'')+'</td><td><b style="font-weight:600">'+esc(x.ten||'')+'</b></td><td>'+esc(x.dvt||'')+'</td>'
-      +'<td class="tien">'+khoNum(x.slNhap)+'</td><td class="tien">'+(x.donGia?khoTien(x.donGia):'')+'</td><td class="tien">'+(x.giaTri?khoTien(x.giaTri):'')+'</td>'
+      +'<td class="tien">'+khoNum(x.slNhap)+'</td><td class="tien">'+(x.giaTri?khoTien(x.giaTri):'')+'</td><td class="tien" style="color:#6d28d9;font-weight:600">'+(x.giaBan?khoTien(x.giaBan):'')+'</td>'
       +'<td class="tien" style="color:#be185d;font-weight:700">'+xu+'</td><td class="tien" style="font-weight:800;color:'+(t>0?'#047857':'#9aa4b2')+'">'+t+'</td><td style="font-size:10.5px">'+ghi+'</td>'
       +'<td><div style="display:flex;gap:2px;flex-wrap:nowrap">'+(t>0?'<button class="nutPhu" style="" title="Xuất / bán" onclick="khoXuatMo(\''+id+'\')">📤</button>':'')+'<button class="nutPhu" style="" title="Sửa" onclick="khoSua(\''+id+'\')">✏️</button><button class="nutPhu" style="" title="Xóa" onclick="khoXoa(\''+id+'\')">🗑</button></div></td></tr>'; }).join('');
-  h+='<style>.khoB{font-size:11px!important;line-height:1.25}.khoB td{white-space:normal;overflow-wrap:anywhere;vertical-align:middle;padding:3px 4px!important}.khoB th{padding:5px 4px!important;font-size:10.5px!important}.khoB td.tien{white-space:nowrap}.khoB button{padding:1px 5px!important;font-size:11px!important;line-height:1.4}</style><div class="the cuonBang"><table class="nho khoB" style="table-layout:fixed;width:100%;'+(window.innerWidth<1000?'min-width:1000px':'')+'"><colgroup>'+[2.5,5.5,4.5,15,6.5,15.5,4,3.5,7,8,3.5,3.5,11.5,9].map(c).join('')+'</colgroup>'
-   +'<thead><tr><th>STT</th><th>Ngày HĐ</th><th>Số HĐ</th><th>Nhà cung cấp</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th class="tien">SL nhập</th><th class="tien">Đơn giá</th><th class="tien">Giá trị nhập</th><th class="tien">Xuất</th><th class="tien">Tồn</th><th>Thông tin xuất / ghi chú</th><th></th></tr></thead><tbody style="word-break:break-word">'+rows
-   +'<tr style="background:#e8f5ef;font-weight:800"><td colspan="7">TỔNG ('+ds.length+' dòng'+(ds.length>KHO.lim?', đang hiện '+KHO.lim:'')+')</td><td class="tien">'+sT.sn+'</td><td></td><td class="tien">'+khoTien(sT.gv)+'</td><td class="tien">'+sT.sx+'</td><td class="tien">'+sT.st+'</td><td colspan="2"></td></tr></tbody></table></div>';
+  h+='<style>.khoB{font-size:11px!important;line-height:1.25}.khoB td{white-space:normal;overflow-wrap:anywhere;vertical-align:middle;padding:3px 4px!important}.khoB th{padding:5px 4px!important;font-size:10.5px!important}.khoB td.tien{white-space:nowrap}.khoB button{padding:1px 5px!important;font-size:11px!important;line-height:1.4}</style><div class="the cuonBang"><table class="nho khoB" style="table-layout:fixed;width:100%;'+(window.innerWidth<1000?'min-width:1000px':'')+'"><colgroup>'+[2.5,5.5,4.5,15,6.5,15.5,4,3.5,8,8,3.5,3.5,11,9].map(c).join('')+'</colgroup>'
+   +'<thead><tr><th>STT</th><th>Ngày HĐ</th><th>Số HĐ</th><th>Nhà cung cấp</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th class="tien">SL nhập</th><th class="tien">Giá trị nhập</th><th class="tien">Giá bán</th><th class="tien">Xuất</th><th class="tien">Tồn</th><th>Thông tin xuất / ghi chú</th><th></th></tr></thead><tbody style="word-break:break-word">'+'<tr style="background:#e8f5ef;font-weight:800"><td colspan="7">TỔNG ('+ds.length+' dòng'+(ds.length>KHO.lim?', đang hiện '+KHO.lim:'')+')</td><td class="tien">'+sT.sn+'</td><td class="tien">'+khoTien(sT.gv)+'</td><td class="tien" style="color:#6d28d9" title="Tổng giá bán × SL nhập của các dòng đã nhập giá bán">'+(sT.gb?khoTien(sT.gb):'')+'</td><td class="tien">'+sT.sx+'</td><td class="tien">'+sT.st+'</td><td colspan="2"></td></tr>'+rows+'</tbody></table></div>';
   if(ds.length>KHO.lim) h+='<div style="text-align:center;margin:10px"><button class="nutPhu" onclick="KHO.lim+=300;khoVe()">Hiện thêm 300 dòng</button></div>';
   return h;
 }
@@ -6277,7 +6287,7 @@ function khoSua(id,loai){
    +(khac?o('Nội dung hóa đơn',f('khTen',d.ten),true)+o('Nhóm','<select id="khNhom">'+KHO_NHOM_HD.map(function(g){ return '<option'+(g===(x?khoNhomKhac(x):KHO_NHOM_HD[4])?' selected':'')+'>'+esc(g)+'</option>'; }).join('')+'</select>',false)+o('Số tiền (VNĐ)',f('khGT',d.giaTri?khoTien(d.giaTri):''),true)
      :'<div style="display:grid;grid-template-columns:1fr 2fr;gap:10px">'+o('Mã hàng',f('khMa',d.ma),false)+o('Tên hàng',f('khTen',d.ten),true)+'</div>'
       +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">'+o('ĐVT',f('khDVT',d.dvt),false)+o('SL nhập','<input id="khSL" type="number" value="'+esc(d.slNhap==null?'':d.slNhap)+'" oninput="khoTinhGia(\'sl\')">',true)+o('Tồn hiện tại',f('khTon',ton,'number'),false)+'</div>'
-      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+o('Đơn giá (VNĐ)','<input id="khDG" inputmode="numeric" value="'+esc(d.donGia?khoTien(d.donGia):'')+'" oninput="gkFmtTien(this);khoTinhGia(\'dg\')">',false)+o('Giá trị nhập (VNĐ)','<input id="khGTN" inputmode="numeric" value="'+esc(d.giaTri?khoTien(d.giaTri):'')+'" oninput="gkFmtTien(this);khoTinhGia(\'gt\')">',false)+'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">'+o('Đơn giá nhập (VNĐ)','<input id="khDG" inputmode="numeric" value="'+esc(d.donGia?khoTien(d.donGia):'')+'" oninput="gkFmtTien(this);khoTinhGia(\'dg\')">',false)+o('Giá trị nhập (VNĐ)','<input id="khGTN" inputmode="numeric" value="'+esc(d.giaTri?khoTien(d.giaTri):'')+'" oninput="gkFmtTien(this);khoTinhGia(\'gt\')">',false)+o('Giá bán / 1 sản phẩm (VNĐ)','<input id="khGB" inputmode="numeric" value="'+esc(d.giaBan?khoTien(d.giaBan):'')+'" oninput="gkFmtTien(this)">',false)+'</div>'
       +'<div style="font-size:12px;color:#6b7280;margin:-4px 0 8px">Sửa <b>đơn giá</b> hoặc <b>SL</b> → giá trị tự tính = SL × đơn giá. Sửa <b>giá trị nhập</b> → đơn giá tự tính = giá trị ÷ SL. Lẻ thì Thầy sửa tay ô còn lại.</div>'
       +'<div style="font-size:12px;color:#6b7280;margin:-4px 0 8px">Để trống “Tồn hiện tại” = bằng SL nhập. Xuất/bán thì dùng nút 📤 trên dòng hàng để có lịch sử.</div>')
    +o('Ghi chú / thông tin xuất',f('khGhi',d.ghiChu),false);
@@ -6295,7 +6305,7 @@ async function khoLuuDong(){
   if(!d.ten){ bao('Nhập tên hàng / nội dung',true); return; }
   if(khac){ d.nhom=v('khNhom')||KHO_NHOM_HD[4]; d.giaTri=soTienJS(v('khGT')); if(!(d.giaTri>0)){ bao('Nhập số tiền lớn hơn 0',true); return; } d.slNhap=0; d.tonFile=0; d.donGia=0; d.dvt=''; d.ma=''; d.canKT=(cu&&cu.canKT)||[]; }
   else{
-    d.ma=v('khMa').trim(); d.dvt=v('khDVT').trim(); d.slNhap=khoNum(v('khSL')); d.donGia=soTienJS(v('khDG')); var gtNhap=soTienJS(v('khGTN'));
+    d.ma=v('khMa').trim(); d.dvt=v('khDVT').trim(); d.slNhap=khoNum(v('khSL')); d.donGia=soTienJS(v('khDG')); d.giaBan=soTienJS(v('khGB')); var gtNhap=soTienJS(v('khGTN'));
     if(!(d.slNhap>0)){ bao('SL nhập phải lớn hơn 0',true); return; }
     var tonNhap=v('khTon')===''?d.slNhap:khoNum(v('khTon')); if(tonNhap>d.slNhap){ bao('Tồn không được lớn hơn SL nhập',true); return; }
     d.tonFile=tonNhap+(cu?khoXuatApp(cu):0); d.giaTri=gtNhap>0?gtNhap:(d.donGia>0?d.donGia*d.slNhap:0); if(!(d.donGia>0)&&d.giaTri>0) d.donGia=Math.round(d.giaTri/d.slNhap); d.canKT=[]; d.giaTriFile=1;
@@ -6398,7 +6408,7 @@ async function khoNhapXacNhan(){
 }
 function khoXuatExcel(){
   var kq=KHO.view==='kt', ds=khoLoc(KHO.ds.filter(function(x){ return !khoLaKhac(x)&&(!kq||khoCanKT(x)); })); if(!ds.length){ bao('Không có dữ liệu để tải',true); return; }
-  xuatExcelFile('ThienAn_KhoHang_'+ngayFile()+'.xlsx',ds.map(function(x){ return {'STT':x.stt||'','Số NK':x.soNK||'','Ngày hóa đơn':khoNgayVN(x.ngay),'Số hóa đơn':x.soHD||'','Nhà cung cấp':x.ncc||'','Mã hàng':x.ma||'','Tên hàng':x.ten||'','ĐVT':x.dvt||'','SL nhập':khoNum(x.slNhap),'Đơn giá':khoNum(x.donGia),'Giá trị nhập':khoNum(x.giaTri),'Xuất':khoXuat(x),'Tồn':khoTon(x),'Giá trị tồn':khoTon(x)*khoNum(x.donGia),'Thông tin xuất / ghi chú':(x.ghiChu||'')+(x.xuatApp&&x.xuatApp.length?' | '+x.xuatApp.map(function(e){ return 'Xuất '+e.sl+' cho '+e.khach; }).join('; '):''),'Cần kiểm tra':(x.canKT||[]).join('; ')}; }));
+  xuatExcelFile('ThienAn_KhoHang_'+ngayFile()+'.xlsx',ds.map(function(x){ return {'STT':x.stt||'','Số NK':x.soNK||'','Ngày hóa đơn':khoNgayVN(x.ngay),'Số hóa đơn':x.soHD||'','Nhà cung cấp':x.ncc||'','Mã hàng':x.ma||'','Tên hàng':x.ten||'','ĐVT':x.dvt||'','SL nhập':khoNum(x.slNhap),'Đơn giá':khoNum(x.donGia),'Giá trị nhập':khoNum(x.giaTri),'Giá bán':khoNum(x.giaBan),'Xuất':khoXuat(x),'Tồn':khoTon(x),'Giá trị tồn':khoTon(x)*khoNum(x.donGia),'Thông tin xuất / ghi chú':(x.ghiChu||'')+(x.xuatApp&&x.xuatApp.length?' | '+x.xuatApp.map(function(e){ return 'Xuất '+e.sl+' cho '+e.khach; }).join('; '):''),'Cần kiểm tra':(x.canKT||[]).join('; ')}; }));
 }
 /* ===== HỌC KHÓA MỚI NHƯNG CHƯA CÓ HỌC PHÍ (rà soát cho thu ngân) ===== */
 function dsChuaThuHP(){
