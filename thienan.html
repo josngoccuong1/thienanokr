@@ -418,7 +418,7 @@ main section{animation:hienLen .25s ease}
       <select id="chonCoSoXem" onchange="doiCoSoXem()" title="Cơ sở đang xem" style="padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:600;max-width:170px">
         <option value="" style="color:#12294d;background:#fff">🏫 Tất cả cơ sở</option>
       </select>
-      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 27/12/2026 · v101</span>
+      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 27/12/2026 · v102</span>
       <span class="nguoi an-mobile" id="tenNguoi"></span>
       <button class="nutPhu" id="nutThongBao" style="display:none" onclick="moSoanThongBao()" title="Soạn thông báo hiện cho mọi người khi đăng nhập">📢 Thông báo</button>
       <button class="nutPhu" id="nutMoQuanLyMenu" style="display:none" onclick="moQuanLyMenu()" title="Đổi tên / ẩn-hiện các mục menu">⚙️ Menu</button>
@@ -6189,7 +6189,7 @@ function tcVeSo(){
   h+='<div class="the cuonBang"><table class="nho"><thead><tr><th>Ngày</th><th>Nhóm</th><th>Nội dung</th><th>Người nhận / NCC</th><th>Hình thức</th><th>Cơ sở</th><th class="tien">Số tiền</th><th>Chứng từ</th><th></th></tr><tr class="tongDinh"><td colspan="6">TỔNG ('+ds.length+' khoản)</td><td class="tien">'+tien(tcSum(ds))+'</td><td colspan="2"></td></tr></thead><tbody>'
    +ds.map(function(x){ var id=esc(x.id);
      return '<tr><td>'+esc(String(x.ngay||'').split('-').reverse().join('/'))+'</td><td>'+esc(x.nhom||'')+(x.auto?' <span class="nhan" style="background:#e0f2fe;color:#075985">tự động</span>':'')+'</td><td>'+esc(x.noiDung||'')+(x.ghiChu?'<div style="font-size:11px;color:#6b7280">'+esc(x.ghiChu)+'</div>':'')+'</td><td>'+esc(x.nguoiNhan||'—')+'</td><td>'+esc(x.hinhThuc||'')+'</td><td>'+esc(x.coSo||'—')+'</td><td class="tien"><b>'+tien(soTienJS(x.soTien))+'</b></td><td style="text-align:center">'+(x.chungTu==='Có'?'✅':'<span style="color:#b91c1c;font-weight:700">Chưa</span>')+'</td>'
-      +'<td style="white-space:nowrap">'+(x.auto?'<span style="font-size:11px;color:#9aa4b2">từ Phiếu chi lương</span>':'<button class="nutNho vien" onclick="tcSuaChi(\''+id+'\')">✏️</button> <button class="nutNho vien" style="color:#b42318" onclick="tcXoaChi(\''+id+'\')">🗑</button>')+'</td></tr>'; }).join('')
+      +'<td style="white-space:nowrap">'+(x.auto?'<button class="nutNho vien" title="Khoản này lấy tự động từ Nhân sự › Phiếu chi, nên sửa hoặc xóa ở đó" onclick="nsMo(\'pc\')">✏️ Sửa ở Phiếu chi</button>':'<button class="nutNho vien" onclick="tcSuaChi(\''+id+'\')">✏️</button> <button class="nutNho vien" style="color:#b42318" onclick="tcXoaChi(\''+id+'\')">🗑</button>')+'</td></tr>'; }).join('')
    +'</tbody></table></div>';
   return h;
 }
