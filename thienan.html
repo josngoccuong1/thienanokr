@@ -417,7 +417,7 @@ main section{animation:hienLen .25s ease}
       <select id="chonCoSoXem" onchange="doiCoSoXem()" title="Cơ sở đang xem" style="padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:600;max-width:170px">
         <option value="" style="color:#12294d;background:#fff">🏫 Tất cả cơ sở</option>
       </select>
-      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 27/12/2026 · v96</span>
+      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 27/12/2026 · v97</span>
       <span class="nguoi an-mobile" id="tenNguoi"></span>
       <button class="nutPhu" id="nutThongBao" style="display:none" onclick="moSoanThongBao()" title="Soạn thông báo hiện cho mọi người khi đăng nhập">📢 Thông báo</button>
       <button class="nutPhu" id="nutMoQuanLyMenu" style="display:none" onclick="moQuanLyMenu()" title="Đổi tên / ẩn-hiện các mục menu">⚙️ Menu</button>
@@ -3275,7 +3275,7 @@ function ganKhoaTuChiTiet(chuyen){
     +   '<div class="o rong gkTien"><label>Hình thức</label><select id="gk_HinhThuc"><option>Tiền mặt</option><option>Chuyển khoản</option><option>Quẹt thẻ</option></select></div>'
     + '</div>'
     + '<div style="font-size:12.5px;color:#6b7280;margin-top:8px">💡 Khóa mới sẽ nối tiếp khóa cũ. Học phí và phiếu thu được ghi tự động trong “Lịch sử học phí”.</div>',
-    'xacNhanGanKhoa()', {rong:true, chan:'<button class="nutPhu" onclick="dongModal()">Hủy</button><button class="nutChinh" onclick="xacNhanGanKhoa(false)">✓ Gia hạn</button><button class="nutChinh" style="background:#0f7a4d" onclick="xacNhanGanKhoa(true)">✓ Gia hạn & In hóa đơn</button>'});
+    'xacNhanGanKhoa()', {rong:true, chan:'<button class="nutPhu" onclick="dongModal()">Hủy</button><button class="nutChinh" style="background:#0f7a4d" onclick="xacNhanGanKhoa(true)">✓ Gia hạn & In hóa đơn</button><button class="nutPhu" onclick="xacNhanGanKhoa(false)">Gia hạn (không in)</button>'});
   setTimeout(gkTinhTien, 50);
 }
 /* ---------- Đổi trực tiếp khóa đang học (giữ số buổi đã học, không chốt khóa) ---------- */
@@ -3494,6 +3494,7 @@ function xacNhanGanKhoa(inHD){
   if(window._gkChuyen && !((document.getElementById('gk_Lop')||{}).value)){ loi('Hãy chọn lớp mới.'); return; }
   var soBuoi = soTienJS(k.SoBuoi); var hocPhi = soTienJS(k.GiaTien);
   var giam=_giamTuForm(hocPhi,'gk_Giam','gk_GiamDV'); var phaiGK=hocPhi-giam; var lyDoGiam=((document.getElementById('gk_LyDo')||{}).value||'').trim();
+  if(giam>0 && giam<1000 && !(document.getElementById('gk_GiamDV')&&document.getElementById('gk_GiamDV').value==='%') && !confirm('Giảm giá chỉ '+tien(giam)+' đồng (học phí thành '+tien(phaiGK)+' đ). Có đúng ý không?\n\nBấm Hủy để sửa lại ô Giảm giá.')) { khoaLuu(false); return; }
   var lopSel=document.getElementById('gk_Lop'); var maLop=lopSel?lopSel.value:''; var tenLop=(lopSel&&lopSel.options[lopSel.selectedIndex])?lopSel.options[lopSel.selectedIndex].getAttribute('data-ten'):'';
   var ttHP=(document.getElementById('gk_TTHP')||{}).value||'Chưa đóng';
   var daThu=soTienJS((document.getElementById('gk_DaThu')||{}).value);
@@ -3666,9 +3667,11 @@ function xoaPhieuThuUI(maPT, maHD, soTien){
   var maHV = ChiTiet.hocVien.MaHV;
   goi('xoaPhieuThu', {maPT:maPT, maHD:maHD, soTien:soTien}).then(function(){ bao('✓ Đã xóa phiếu thu'); moChiTiet(maHV); }).catch(function(e){ bao(e.message, true); });
 }
-function xoaHocPhiUI(dong, ky, daThu){  if(!laQuanLy()){ bao('Bạn không có quyền.', true); return; }
-  var canhBao = daThu>0 ? '\n\n⚠️ Kỳ này ĐÃ THU '+tien(daThu)+'đ — xóa sẽ mất ghi nhận đã thu!' : '';
-  if(!confirm('Xóa kỳ học phí "'+ky+'"?'+canhBao)) return;
+function xoaHocPhiUI(dong, ky, daThu){
+  var hp=(ChiTiet.hocPhi||[]).filter(function(x){return String(x._dong)===String(dong)||String(x.MaHD)===String(dong);})[0];
+  if(hp) return xoaKyCascade(hp.MaHD);
+  if(!laQuanLy()){ bao('Bạn không có quyền.', true); return; }
+  if(!confirm('Xóa kỳ học phí "'+ky+'"?')) return;
   var maHV = ChiTiet.hocVien.MaHV;
   goi('xoaHocPhi', {_dong:dong}).then(function(){ bao('✓ Đã xóa kỳ học phí'); moChiTiet(maHV); }).catch(function(e){ bao(e.message, true); });
 }
@@ -3714,44 +3717,51 @@ function bangLichSuKhoa(d, t){
   hp.forEach(function(x){ if(!dung[x.MaHD]) items.push({lan:0, ten:x.TenLop||x.KyThu||'Kỳ học phí', soBuoi:x.SoBuoi, daHoc:x.SoBuoiDaHoc, dauISO:'', hp:x, rieng:true}); });
   window._lsItems=items;
   if(!items.length && !pt.length) return '<div class="trong" style="padding:22px">Chưa có lịch sử. Bấm “📚 Gia hạn khóa” để đăng ký khóa.</div>';
-  function dongPT(p){
-    return '<tr style="background:#f8fafc"><td></td><td style="color:#475569">↳ '+esc(p.NgayThu||'')+'</td>'
-      +'<td colspan="3" style="color:#475569">'+esc(p.HinhThuc||'')+(p.NguoiThu?' · '+esc(p.NguoiThu):'')+' <span class="ma">'+esc(p.MaPT)+'</span></td>'
-      +'<td class="tien" style="color:#0f7a4d"><b>+'+tien(p.SoTien)+'</b></td><td></td>'
-      +'<td style="white-space:nowrap"><button class="nutNho vien" onclick="inHoaDon(\''+esc(p.MaPT)+'\')">In HĐ</button>'
-      +(laQuanLy()?' <button class="nutNho" style="background:#b42318" onclick="xoaPhieuThuUI(\''+esc(String(p.MaPT))+'\',\''+esc(String(p.MaHD||''))+'\','+soTienJS(p.SoTien)+')">Xóa</button>':'')+'</td></tr>';
-  }
+  var ngPT=function(p){ return p.NgayThuISO?_ngayVN(p.NgayThuISO):String(p.NgayThu||'').replace(/^.*?(\d{1,2}\/\d{1,2}\/\d{4}).*$/,'$1'); };
   var rows=items.map(function(it, idx){
-    var x=it.hp, ngay, nguon;
-    if(x && x.NgayLap){ ngay=x.NgayLap; nguon='<span class="nhan bao" style="font-size:10px">Gia hạn thủ công</span>'; }
-    else if(it.dauISO){ ngay=_ngayVN(it.dauISO); nguon='<span class="nhan hoc" style="font-size:10px">Buổi đầu của khóa</span>'; }
-    else { ngay='—'; nguon='<span class="nhan" style="font-size:10px">Chưa học buổi nào</span>'; }
-    var phu=(x&&x.NgayLap&&it.dauISO)?'<div style="font-size:11px;color:#6b7280">Buổi đầu: '+_ngayVN(it.dauISO)+'</div>':'';
-    var tt, tienCols, act='';
+    var x=it.hp, dsP=x?(theoHD[String(x.MaHD||'')]||[]).slice().sort(function(a,b){return String(a.MaPT).localeCompare(String(b.MaPT));}):[];
+    var ngay=(x&&x.NgayLap)?x.NgayLap:(it.dauISO?_ngayVN(it.dauISO):'');
+    var ten='<b>'+esc(it.ten)+'</b><div style="font-size:11px;color:#6b7280">'+(ngay?'Gia hạn '+esc(ngay)+' · ':'')+(it.daHoc||0)+'/'+(it.soBuoi||'?')+' buổi</div>'+((x&&soTienJS(x.GiamGia)>0)?'<div style="font-size:11px;color:#b7791f">🏷️ Giảm '+tien(x.GiamGia)+' đ'+(x.LyDoGiam?' · '+esc(x.LyDoGiam):'')+'</div>':'');
+    var phai='—', da='<span style="color:#9ca3af">—</span>', no='<span style="color:#9ca3af;font-size:12px">Chưa ghi học phí</span>', act='';
     if(x){
-      var lop=x.ConNo<=0?'hoc':(x.DaThu>0?'bao':'nghi'); tt='<span class="nhan '+lop+'">'+(x.ConNo<=0?'Đã đóng đủ':(x.DaThu>0?'Đóng một phần':'Chưa đóng'))+'</span>';
-      tienCols='<td class="tien">'+tien(x.PhaiThu)+'</td><td class="tien">'+tien(x.DaThu)+'</td>';
-      var dsIn=(theoHD[String(x.MaHD||'')]||[]).slice().sort(function(a,b){return String(b.MaPT).localeCompare(String(a.MaPT));});
-      if(dsIn.length) act+='<button class="nutNho vien" onclick="inHoaDon(\''+esc(dsIn[0].MaPT)+'\')" title="In hóa đơn lần đóng gần nhất">🖨️ In</button> ';
-      else act+='<button class="nutNho" style="background:#0f7a4d" onclick="moLapHoaDon('+idx+')" title="Khóa này chưa có phiếu thu — lập để in hóa đơn">🧾 Lập HĐ</button> ';
-      act+='<button class="nutNho vien" onclick="suaGiamGia(\''+esc(x.MaHD)+'\')">Giảm giá</button> ';
-      if(x.ConNo>0) act+='<button class="nutNho" onclick="moThuTien(\''+esc(x.MaHD)+'\','+x.ConNo+')">Đóng tiếp</button> ';
-      if(laQuanLy()) act+='<button class="nutNho" style="background:#b42318" onclick="xoaHocPhiUI(\''+esc(String(x._dong))+'\',\''+esc(x.KyThu||'')+'\','+(x.DaThu||0)+')">Xóa</button>';
-    } else { tt='<span style="color:#9ca3af;font-size:12px">Chưa ghi học phí</span>'; tienCols='<td class="tien">—</td><td class="tien">—</td>'; act+='<button class="nutNho" style="background:#0f7a4d" onclick="moLapHoaDon('+idx+')" title="Ghi học phí đã đóng cho khóa cũ và in hóa đơn">🧾 Lập HĐ</button> '; }
-    var dong='<tr'+(it.hienTai?' style="background:#fffbea"':'')+'><td><b>'+(it.lan?('Khóa '+it.lan):'Khác')+'</b>'+(it.hienTai?'<div style="font-size:10px;color:#b7791f">đang học</div>':'')+'</td>'
-      +'<td><b>'+esc(ngay)+'</b><div>'+nguon+'</div>'+phu+'</td>'
-      +'<td colspan="2"><b>'+esc(it.ten)+'</b><div style="font-size:11px;color:#6b7280">'+(it.daHoc||0)+'/'+(it.soBuoi||'?')+' buổi'+(x?' · <span class="ma">'+esc(x.MaHD)+'</span>':'')+'</div>'+((x&&soTienJS(x.GiamGia)>0)?'<div style="font-size:11px;color:#b7791f">🏷️ Giảm '+tien(x.GiamGia)+' đ'+(x.LyDoGiam?' · '+esc(x.LyDoGiam):'')+'</div>':'')+'</td>'
-      +tienCols+'<td>'+tt+(act?'<div style="margin-top:4px;white-space:nowrap">'+act+'</div>':'')+'</td></tr>';
-    var ds=x?(theoHD[String(x.MaHD||'')]||[]).slice().sort(function(a,b){return String(a.MaPT).localeCompare(String(b.MaPT));}):[];
-    return dong+ds.map(dongPT).join('');
+      var con=Math.max(0,soTienJS(x.ConNo));
+      phai=tien(x.PhaiThu)+' đ';
+      da=dsP.length?dsP.map(function(p){ return '<div style="white-space:nowrap"><b style="color:#0f7a4d">'+tien(p.SoTien)+'</b> <span style="font-size:11px;color:#6b7280">· '+esc(ngPT(p))+'</span></div>'; }).join(''):'<span style="color:#9ca3af">Chưa đóng</span>';
+      no=con>0?'<b style="color:#b42318">'+tien(con)+' đ</b>':'<span class="nhan hoc">Đủ</span>';
+      if(dsP.length) act+='<button class="nutNho vien" onclick="inHoaDon(\''+esc(dsP[dsP.length-1].MaPT)+'\')">🖨️ In</button>';
+      if(con>0) act+='<button class="nutNho" onclick="moThuTien(\''+esc(x.MaHD)+'\','+con+')">💵 Thu tiếp</button>';
+      act+='<button class="nutNho vien" onclick="suaKyHocPhi(\''+esc(x.MaHD)+'\')">✏️ Sửa</button>';
+    } else act='<button class="nutNho" style="background:#0f7a4d" onclick="moLapHoaDon('+idx+')" title="Ghi học phí đã đóng cho khóa này và in hóa đơn">🧾 Lập HĐ</button>';
+    return '<tr'+(it.hienTai?' style="background:#fffbea"':'')+'><td><b>'+(it.lan?('Khóa '+it.lan):'Khác')+'</b>'+(it.hienTai?'<div style="font-size:10px;color:#b7791f">đang học</div>':'')+'</td><td>'+ten+'</td><td class="tien">'+phai+'</td><td>'+da+'</td><td class="tien">'+no+'</td><td><div style="display:flex;gap:4px;flex-wrap:wrap">'+act+'</div></td></tr>';
   }).join('');
   var maHPset={}; (d.hocPhi||[]).forEach(function(x){ maHPset[String(x.MaHD||'')]=1; });
   var mo=pt.filter(function(p){ return !maHPset[String(p.MaHD||'')]; });
-  if(mo.length) rows+='<tr><td colspan="7" style="font-weight:600;padding-top:10px">Phiếu thu không gắn kỳ học phí</td></tr>'+mo.map(dongPT).join('');
+  var moHtml=mo.length?'<div style="margin-top:10px;font-size:13px"><b>Phiếu thu chưa gắn kỳ học phí</b> <span style="color:#6b7280;font-size:12px">(còn sót khi xóa kỳ học phí)</span>'+mo.map(function(p){ return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid #eef0f3"><span>'+esc(ngPT(p))+' · '+esc(p.HinhThuc||'')+' · <b style="color:#0f7a4d">'+tien(p.SoTien)+' đ</b></span><button class="nutNho vien" onclick="inHoaDon(\''+esc(p.MaPT)+'\')">🖨️ In</button>'+(laQuanLy()?'<button class="nutNho" style="background:#b42318" onclick="xoaPhieuThuUI(\''+esc(String(p.MaPT))+'\',\''+esc(String(p.MaHD||''))+'\','+soTienJS(p.SoTien)+')">Xóa</button>':'')+'</div>'; }).join('')+'</div>':'';
   var tong='<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:4px 0 8px"><span>Số khóa: <b>'+items.filter(function(i){return i.lan;}).length+'</b></span>'
     +'<span>Tổng phải thu: <b>'+tien(t.tongPhaiThu)+'</b></span><span>Đã đóng: <b style="color:#0f7a4d">'+tien(t.tongDaThu)+'</b></span>'
     +'<span>Còn nợ: <b style="color:'+(t.conNo>0?'#b42318':'#0f7a4d')+'">'+tien(Math.max(0,t.conNo))+'</b></span></div>';
-  return tong+'<div class="the cuonBang"><table class="nho"><thead><tr><th>Khóa</th><th>Ngày gia hạn</th><th colspan="2">Tên khóa</th><th class="tien">Phải thu</th><th class="tien">Đã đóng</th><th>Trạng thái</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  return tong+'<div class="the cuonBang"><table class="nho"><thead><tr><th>Khóa</th><th>Tên khóa</th><th class="tien">Phải thu</th><th>Đã đóng (ngày)</th><th class="tien">Còn nợ</th><th>Thao tác</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+moHtml;
+}
+/* Sửa 1 kỳ học phí: giảm giá, xóa từng lần đóng, xóa cả kỳ (kèm phiếu thu) */
+function suaKyHocPhi(maHD){
+  var hp=(ChiTiet.hocPhi||[]).filter(function(x){return x.MaHD===maHD;})[0]; if(!hp) return;
+  var ds=(ChiTiet.phieuThu||[]).filter(function(p){return String(p.MaHD)===String(maHD);}), ql=laQuanLy();
+  var ng=function(p){ return p.NgayThuISO?_ngayVN(p.NgayThuISO):String(p.NgayThu||''); };
+  moModal('✏️ Sửa học phí — '+esc(hp.TenLop||hp.KyThu||maHD),
+    '<div style="font-size:13.5px;line-height:1.8;margin-bottom:8px">Phải thu: <b>'+tien(hp.PhaiThu)+' đ</b> · Đã đóng: <b style="color:#0f7a4d">'+tien(hp.DaThu)+' đ</b> · Còn nợ: <b style="color:#b42318">'+tien(Math.max(0,soTienJS(hp.ConNo)))+' đ</b></div>'
+    +'<div style="font-weight:700;margin:6px 0">Các lần đóng</div>'+(ds.length?ds.map(function(p){ return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid #eef0f3"><span style="flex:1;min-width:180px">'+esc(ng(p))+' · '+esc(p.HinhThuc||'')+' · <b style="color:#0f7a4d">'+tien(p.SoTien)+' đ</b></span><button class="nutNho vien" onclick="inHoaDon(\''+esc(p.MaPT)+'\')">🖨️ In</button>'+(ql?'<button class="nutNho" style="background:#b42318" onclick="xoaPhieuThuUI(\''+esc(String(p.MaPT))+'\',\''+esc(String(p.MaHD||''))+'\','+soTienJS(p.SoTien)+')">Xóa lần đóng</button>':'')+'</div>'; }).join(''):'<div style="color:#6b7280;font-size:13px">Chưa có lần đóng nào.</div>')
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="nutPhu" onclick="dongModal();suaGiamGia(\''+esc(maHD)+'\')">🏷️ Giảm giá / sửa phải thu</button>'+(ql?'<button class="nutNho" style="background:#b42318;padding:8px 12px" onclick="xoaKyCascade(\''+esc(maHD)+'\')">🗑 Xóa cả kỳ này (kèm phiếu thu)</button>':'')+'</div>',
+    '', {chan:'<button class="nutPhu" onclick="dongModal()">Đóng</button>'});
+}
+async function xoaKyCascade(maHD){
+  if(!laQuanLy()){ bao('Bạn không có quyền.', true); return; }
+  var hp=(ChiTiet.hocPhi||[]).filter(function(x){return x.MaHD===maHD;})[0]; if(!hp) return;
+  var ds=(ChiTiet.phieuThu||[]).filter(function(p){return String(p.MaHD)===String(maHD);});
+  if(!confirm('Xóa kỳ học phí "'+(hp.TenLop||hp.KyThu||maHD)+'"'+(ds.length?' và '+ds.length+' phiếu thu ('+tien(ds.reduce(function(s,p){return s+soTienJS(p.SoTien);},0))+' đ đã đóng)':'')+'?\n\nXóa xong không khôi phục được.')) return;
+  var maHV=ChiTiet.hocVien.MaHV;
+  try{ var b=FB.writeBatch(FB.db); b.delete(FB.doc(FB.db,'hocphi',String(hp._dong||maHD))); ds.forEach(function(p){ b.delete(FB.doc(FB.db,'phieuthu',String(p.MaPT))); }); await b.commit();
+    dongModal(); bao('✓ Đã xóa kỳ học phí'+(ds.length?' và phiếu thu':'')); moChiTiet(maHV); }
+  catch(e){ bao(e.message, true); }
 }
 function bangLichSuHocPhi(hp, pt, t){
   hp=hp||[]; pt=pt||[];
