@@ -417,7 +417,7 @@ main section{animation:hienLen .25s ease}
       <select id="chonCoSoXem" onchange="doiCoSoXem()" title="Cơ sở đang xem" style="padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:600;max-width:170px">
         <option value="" style="color:#12294d;background:#fff">🏫 Tất cả cơ sở</option>
       </select>
-      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 14/12/2026 · v95</span>
+      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 27/12/2026 · v96</span>
       <span class="nguoi an-mobile" id="tenNguoi"></span>
       <button class="nutPhu" id="nutThongBao" style="display:none" onclick="moSoanThongBao()" title="Soạn thông báo hiện cho mọi người khi đăng nhập">📢 Thông báo</button>
       <button class="nutPhu" id="nutMoQuanLyMenu" style="display:none" onclick="moQuanLyMenu()" title="Đổi tên / ẩn-hiện các mục menu">⚙️ Menu</button>
@@ -1065,6 +1065,7 @@ async function goi(hanhDong, dl){
     case 'demCaHomNay':      return await fbDemCaHomNay(dl);
     case 'dsDiemDanh':       return await fbDsDiemDanh(dl);
     case 'taoHocPhi':        return await fbTaoHocPhi(dl);
+    case 'giaHanGon':        return await fbGiaHanGon(dl);
     case 'thuTien':          return await fbThuTien(dl);
     case 'layHoaDon':        return await fbLayHoaDon(dl);
     case 'baoCaoSapHetKhoa': return await fbBaoCaoSapHetKhoa(dl);
@@ -1160,7 +1161,7 @@ async function fbLuuHocVien(dl){
   obj.MaHV=maHV; if(!obj.TrangThai) obj.TrangThai='Đang học';
   if(laMoi){ var _n=new Date(); obj.NgayTao=_n.toLocaleDateString('vi-VN'); obj.ThangTao=_n.getFullYear()+'-'+('0'+(_n.getMonth()+1)).slice(-2); }
   obj.NgayCapNhat=new Date().toLocaleString('vi-VN'); obj.NguoiCapNhat=dl.nguoiDung||'';
-  await FB.setDoc(FB.doc(FB.db,'hocvien',maHV), obj, {merge:true});
+  if(dl.batch) dl.batch.set(FB.doc(FB.db,'hocvien',maHV), obj, {merge:true}); else await FB.setDoc(FB.doc(FB.db,'hocvien',maHV), obj, {merge:true});
   return { MaHV:maHV };
 }
 
@@ -1439,8 +1440,29 @@ async function fbTaoHocPhi(dl){
   var phaiThu=thanhTien-giamGia;
   var maHD=String(hp.MaHD||'').trim() || ('HD'+Date.now().toString(36).toUpperCase());
   var obj={MaHD:maHD,NgayLap:hp.NgayLap||new Date().toLocaleDateString('vi-VN'),MaHV:hp.MaHV,HoTen:hp.HoTen||'',MaLop:hp.MaLop||'',TenLop:hp.TenLop||'',KyThu:String(hp.KyThu).trim(),SoBuoi:soBuoi,DonGia:donGia,ThanhTien:thanhTien,GiamGia:giamGia,LyDoGiam:String(hp.LyDoGiam||''),PhaiThu:phaiThu,DaThu:soTienJS(hp.DaThu),ConNo:phaiThu-soTienJS(hp.DaThu),SoBuoiDaHoc:soTienJS(hp.SoBuoiDaHoc),HanDong:hp.HanDong||'',TrangThai:'Đang áp dụng',GhiChu:hp.GhiChu||''};
-  await FB.setDoc(FB.doc(FB.db,'hocphi',maHD), obj);
+  if(dl.batch) dl.batch.set(FB.doc(FB.db,'hocphi',maHD), obj); else await FB.setDoc(FB.doc(FB.db,'hocphi',maHD), obj);
   return {MaHD:maHD, phaiThu:phaiThu};
+}
+/* Gia hạn / chuyển khóa: ghi MỘT LẦN (all-or-nothing). Lỗi giữa chừng (vd. Quota exceeded) thì KHÔNG lưu gì, không bị nửa vời. */
+async function fbGiaHanGon(dl){
+  var batch=FB.writeBatch(FB.db), hv=dl.hocVien;
+  if(!String(hv.MaHV||'').trim()) throw new Error('Thiếu học viên.');
+  await fbLuuHocVien({hocVien:hv,nguoiDung:dl.nguoiDung,batch:batch});
+  var homNay=new Date().toLocaleDateString('vi-VN');
+  (dl.nghiDK||[]).forEach(function(id){ batch.set(FB.doc(FB.db,'dangky',String(id)),{TrangThai:'Đã nghỉ',NgayKetThuc:homNay},{merge:true}); });
+  if(dl.themLop) batch.set(FB.doc(FB.db,'dangky','DK'+Date.now().toString(36).toUpperCase()),{MaHV:hv.MaHV,HoTen:hv.HoTen||'',MaLop:dl.themLop.maLop,TenLop:dl.themLop.tenLop||'',NgayBatDau:homNay,TrangThai:'Đang học'});
+  var hp=Object.assign({},dl.hocPhi), phaiThu=soTienJS(hp.ThanhTien)-soTienJS(hp.GiamGia), soTien=dl.thu?soTienJS(dl.thu.soTien):0;
+  if(soTien>0&&Math.abs(phaiThu-soTien)<=1000) soTien=phaiThu;
+  if(soTien>phaiThu) throw new Error('Số tiền vượt quá học phí phải thu.');
+  hp.DaThu=soTien;
+  var kq=await fbTaoHocPhi({hocPhi:hp,batch:batch}), maPT='';
+  if(soTien>0){
+    maPT='PT'+Date.now().toString(36).toUpperCase();
+    var iso=String(dl.thu.ngayThuISO||'').trim(), n=new Date(); if(!iso) iso=n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);
+    batch.set(FB.doc(FB.db,'phieuthu',maPT),{MaPT:maPT,NgayThu:iso.split('-').reverse().join('/'),NgayThuISO:iso,ThangThu:iso.slice(0,7),MaHD:kq.MaHD,MaHV:hv.MaHV,HoTen:hv.HoTen||'',SoTien:soTien,HinhThuc:dl.thu.hinhThuc||'Tiền mặt',NguoiThu:dl.thu.nguoiThu||'',GhiChu:dl.thu.ghiChu||''});
+  }
+  await batch.commit();
+  return {MaHD:kq.MaHD,MaPT:maPT};
 }
 async function fbThuTien(dl){
   var soTien=soTienJS(dl.soTien); if(soTien<=0) throw new Error('Số tiền phải lớn hơn 0.');
@@ -1939,12 +1961,15 @@ async function fbBaoCaoDiemDanh(dl){
   var dsLop=Object.keys(theoLop).map(function(k){return theoLop[k];}).sort(function(a,b){return (b.coMat+b.vang+b.coPhep)-(a.coMat+a.vang+a.coPhep);});
   return {thang:thang, tong:{coMat:coMat,vang:vang,coPhep:coPhep}, theoLop:dsLop, soBanGhi:coMat+vang+coPhep};
 }
+function _laLoiQuota(t){ return /quota|resource-exhausted|resource_exhausted|exceeded/i.test(String(t||'')); }
 function bao(text, laLoi){
+  var quota=laLoi&&_laLoiQuota(text);
+  if(quota){ text='⛔ Firebase đã HẾT HẠN MỨC TRONG NGÀY (Quota exceeded). Chưa lưu gì cả, đừng bấm lại nhiều lần. Hạn mức tự làm mới khoảng 15h chiều (giờ VN). Muốn hết hẳn lỗi: nâng gói Blaze trong Firebase Console.'; }
   var cu = document.getElementById('thongBao'); if(cu) cu.remove();
   var d = document.createElement('div');
   d.id='thongBao'; d.textContent=text; if(laLoi) d.className='loi';
   document.body.appendChild(d);
-  setTimeout(function(){ if(d.parentNode) d.remove(); }, 3200);
+  setTimeout(function(){ if(d.parentNode) d.remove(); }, quota?12000:3200);
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -3497,23 +3522,16 @@ function xacNhanGanKhoa(inHD){
   var hv = { _dong:h._dong, MaHV:h.MaHV, HoTen:h.HoTen, NgaySinh:h.NgaySinh, GioiTinh:h.GioiTinh, TenPhuHuynh:h.TenPhuHuynh, SDT_PhuHuynh:h.SDT_PhuHuynh, DiaChi:h.DiaChi, CoSo:h.CoSo, NgayNhapHoc:h.NgayNhapHoc, TrangThai:h.TrangThai, GhiChu:h.GhiChu, NgayHoc:h.NgayHoc, Lop:tenLop||h.Lop, MaKhoa:k.MaKhoa, TenKhoa:k.TenKhoa, SoBuoiKhoa:soBuoi, CacKhoa:cacKhoa, LienHe:null };
   var nay=new Date(); var ky='T'+(nay.getMonth()+1)+'/'+nay.getFullYear();
   var maHDLuu='';
-  goi('luuHocVien', {hocVien:hv, nguoiDung:NguoiDung.hoTen})
-  .then(function(){
-    if(!maLop) return null;
-    var ps=[]; var homNay=new Date().toLocaleDateString('vi-VN');
-    if(window._gkChuyen) (ChiTiet.lopHoc||[]).forEach(function(l){ if(l.TrangThai!=='Đã nghỉ' && l.MaLop!==maLop) ps.push(FB.setDoc(FB.doc(FB.db,'dangky',String(l.MaDK||l._dong)),{TrangThai:'Đã nghỉ',NgayKetThuc:homNay},{merge:true})); });
+  var nghiDK=[], themLop=null;
+  if(maLop){
+    if(window._gkChuyen) (ChiTiet.lopHoc||[]).forEach(function(l){ if(l.TrangThai!=='Đã nghỉ' && l.MaLop!==maLop) nghiDK.push(l.MaDK||l._dong); });
     var daCo=(ChiTiet.lopHoc||[]).some(function(l){return l.MaLop===maLop && l.TrangThai!=='Đã nghỉ';});
-    if(!daCo) ps.push(goi('themVaoLop',{maLop:maLop, maHV:h.MaHV}));
-    return Promise.all(ps);
-  })
-  .then(function(){
-    return goi('taoHocPhi', {hocPhi:{MaHV:h.MaHV, HoTen:h.HoTen, KyThu:ky, MaLop:maLop, TenLop:tenLop||k.TenKhoa, SoBuoi:soBuoi, DonGia:Math.round(hocPhi/(soBuoi||1)), ThanhTien:hocPhi, GiamGia:giam, LyDoGiam:lyDoGiam, DaThu:0, NgayLap:(ngayDong?ngayDong.split('-').reverse().join('/'):'')}});
-  })
-  .then(function(kqHP){
-    maHDLuu=kqHP.MaHD;
-    if(daThu>0){ return goi('thuTien', {maHD:kqHP.MaHD, soTien:daThu, hinhThuc:hinhThuc, nguoiThu:NguoiDung.hoTen, ngayThuISO:ngayDong, tuCanBang:true, ghiChu:'Đóng khóa '+k.TenKhoa}); }
-    return null;
-  })
+    if(!daCo) themLop={maLop:maLop,tenLop:tenLop};
+  }
+  goi('giaHanGon', {hocVien:hv, nguoiDung:NguoiDung.hoTen, nghiDK:nghiDK, themLop:themLop,
+    hocPhi:{MaHV:h.MaHV, HoTen:h.HoTen, KyThu:ky, MaLop:maLop, TenLop:tenLop||k.TenKhoa, SoBuoi:soBuoi, DonGia:Math.round(hocPhi/(soBuoi||1)), ThanhTien:hocPhi, GiamGia:giam, LyDoGiam:lyDoGiam, DaThu:0, NgayLap:(ngayDong?ngayDong.split('-').reverse().join('/'):'')},
+    thu:(daThu>0?{soTien:daThu,hinhThuc:hinhThuc,nguoiThu:NguoiDung.hoTen,ngayThuISO:ngayDong,ghiChu:'Đóng khóa '+k.TenKhoa}:null)})
+  .then(function(kq){ maHDLuu=kq.MaHD; return kq.MaPT?{MaPT:kq.MaPT}:null; })
   .then(function(kqThu){
     dongModal();
     bao((window._gkChuyen?'✓ Đã chuyển sang khóa ':'✓ Đã gia hạn khóa ')+k.TenKhoa+(daThu>0?(' · đã thu '+tien(daThu)+'đ'):' · chưa thu'));
