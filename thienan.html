@@ -378,6 +378,7 @@ main section{animation:hienLen .25s ease}
 .cuonThat{overflow:auto!important;max-height:calc(100vh - var(--hH,70px) - 14px)}
 .cuonThat thead th,.cuonThat table.nsT tr:first-child th{position:sticky!important;top:0!important;z-index:6}
 .hopModal .cuonThat{max-height:none}
+@media(min-width:1100px){ table tr.tongDinh td{position:sticky;top:calc(var(--hH,64px) + var(--khoTH,26px));z-index:5;background:#f6f1de;font-weight:800;box-shadow:0 -8px 0 #f6f1de,0 2px 3px rgba(0,0,0,.12)} .cuonThat tr.tongDinh td{top:var(--khoTH,26px)!important} .hopModal tr.tongDinh td{position:static!important;box-shadow:none} }
 @media(min-width:1100px){
  .the,.cuonBang,.the[style*="overflow-x"]{overflow:clip!important}
  thead th,table.nsT tr:first-child th{position:sticky;top:var(--hH,64px);z-index:6}
@@ -417,7 +418,7 @@ main section{animation:hienLen .25s ease}
       <select id="chonCoSoXem" onchange="doiCoSoXem()" title="Cơ sở đang xem" style="padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:600;max-width:170px">
         <option value="" style="color:#12294d;background:#fff">🏫 Tất cả cơ sở</option>
       </select>
-      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 27/12/2026 · v97</span>
+      <span style="font-size:11px;color:#e0be4a;opacity:.9;white-space:nowrap" title="Nếu không thấy dòng này nghĩa là đang xem bản cũ">Bản 27/12/2026 · v98</span>
       <span class="nguoi an-mobile" id="tenNguoi"></span>
       <button class="nutPhu" id="nutThongBao" style="display:none" onclick="moSoanThongBao()" title="Soạn thông báo hiện cho mọi người khi đăng nhập">📢 Thông báo</button>
       <button class="nutPhu" id="nutMoQuanLyMenu" style="display:none" onclick="moQuanLyMenu()" title="Đổi tên / ẩn-hiện các mục menu">⚙️ Menu</button>
@@ -6028,11 +6029,11 @@ function tcVeSo(){
    +'<select style="width:auto" onchange="TC.loc.nhom=this.value;tcVe()">'+ops+'</select><input type="search" placeholder="Tìm nội dung, người nhận..." value="'+esc(TC.loc.q||'')+'" style="max-width:240px" onchange="TC.loc.q=this.value;tcVe()">'
    +'<button class="nutPhu" onclick="tcXuat()">⬇ Tải Excel</button></div>';
   if(!ds.length) return h+'<div class="the trong" style="padding:20px">Chưa có khoản chi nào trong tháng '+TC.thang+'/'+TC.nam+'. Bấm <b>➕ Thêm khoản chi</b>.</div>';
-  h+='<div class="the cuonBang"><table class="nho"><thead><tr><th>Ngày</th><th>Nhóm</th><th>Nội dung</th><th>Người nhận / NCC</th><th>Hình thức</th><th>Cơ sở</th><th class="tien">Số tiền</th><th>Chứng từ</th><th></th></tr></thead><tbody>'
+  h+='<div class="the cuonBang"><table class="nho"><thead><tr><th>Ngày</th><th>Nhóm</th><th>Nội dung</th><th>Người nhận / NCC</th><th>Hình thức</th><th>Cơ sở</th><th class="tien">Số tiền</th><th>Chứng từ</th><th></th></tr><tr class="tongDinh"><td colspan="6">TỔNG ('+ds.length+' khoản)</td><td class="tien">'+tien(tcSum(ds))+'</td><td colspan="2"></td></tr></thead><tbody>'
    +ds.map(function(x){ var id=esc(x.id);
      return '<tr><td>'+esc(String(x.ngay||'').split('-').reverse().join('/'))+'</td><td>'+esc(x.nhom||'')+(x.auto?' <span class="nhan" style="background:#e0f2fe;color:#075985">tự động</span>':'')+'</td><td>'+esc(x.noiDung||'')+(x.ghiChu?'<div style="font-size:11px;color:#6b7280">'+esc(x.ghiChu)+'</div>':'')+'</td><td>'+esc(x.nguoiNhan||'—')+'</td><td>'+esc(x.hinhThuc||'')+'</td><td>'+esc(x.coSo||'—')+'</td><td class="tien"><b>'+tien(soTienJS(x.soTien))+'</b></td><td style="text-align:center">'+(x.chungTu==='Có'?'✅':'<span style="color:#b91c1c;font-weight:700">Chưa</span>')+'</td>'
       +'<td style="white-space:nowrap">'+(x.auto?'<span style="font-size:11px;color:#9aa4b2">từ Phiếu chi lương</span>':'<button class="nutNho vien" onclick="tcSuaChi(\''+id+'\')">✏️</button> <button class="nutNho vien" style="color:#b42318" onclick="tcXoaChi(\''+id+'\')">🗑</button>')+'</td></tr>'; }).join('')
-   +'<tr style="background:#f6f1de;font-weight:800"><td colspan="6">TỔNG ('+ds.length+' khoản)</td><td class="tien">'+tien(tcSum(ds))+'</td><td colspan="2"></td></tr></tbody></table></div>';
+   +'</tbody></table></div>';
   return h;
 }
 function tcVeNam(){
@@ -6119,9 +6120,9 @@ function tcVeThu(){
    +'<input type="file" id="tcFile" accept=".xlsx,.xls" style="display:none" onchange="tcDocFile(this)">'
    +'<div style="font-size:13px;margin-bottom:8px;color:#48566b">Trong sổ thu tháng '+TC.thang+': Học phí <b>'+tien(ct.hpFile)+'</b> · Bán hàng &amp; nhạc cụ <b>'+tien(ct.ban)+'</b> · Thu khác <b>'+tien(ct.khac)+'</b> ('+ct.soGD+' giao dịch)</div>';
   if(!ds.length) return h+'<div class="the trong" style="padding:20px">Tháng '+TC.thang+'/'+TC.nam+' chưa có khoản thu trong sổ thu. Bấm <b>📥 Nhập từ Excel</b> để đưa file thu – chi vào, hoặc <b>➕ Thêm khoản thu</b>.</div>';
-  h+='<div class="the cuonBang"><table class="nho"><thead><tr><th>Ngày</th><th>Nhóm</th><th>Nội dung</th><th>Hình thức</th><th class="tien">Số tiền</th><th></th></tr></thead><tbody>'
+  h+='<div class="the cuonBang"><table class="nho"><thead><tr><th>Ngày</th><th>Nhóm</th><th>Nội dung</th><th>Hình thức</th><th class="tien">Số tiền</th><th></th></tr><tr class="tongDinh"><td colspan="4">TỔNG ('+ds.length+' khoản'+(ds.length>400?', hiện 400 dòng đầu':'')+')</td><td class="tien">'+tien(tcSum(ds))+'</td><td></td></tr></thead><tbody>'
    +ds.slice(0,400).map(function(x){ var id=esc(x.id); return '<tr><td>'+esc(String(x.ngay||'').split('-').reverse().join('/'))+'</td><td>'+esc(x.nhom||'')+(x.nhomGoc&&x.nhomGoc!==x.nhom?'<div style="font-size:11px;color:#9aa4b2">'+esc(x.nhomGoc)+'</div>':'')+'</td><td>'+esc(x.noiDung||'')+'</td><td>'+esc(x.hinhThuc||'—')+'</td><td class="tien"><b>'+tien(soTienJS(x.soTien))+'</b></td><td style="white-space:nowrap"><button class="nutNho vien" onclick="tcSuaThu(\''+id+'\')">✏️</button> <button class="nutNho vien" style="color:#b42318" onclick="tcXoaThu(\''+id+'\')">🗑</button></td></tr>'; }).join('')
-   +'<tr style="background:#f6f1de;font-weight:800"><td colspan="4">TỔNG ('+ds.length+' khoản'+(ds.length>400?', hiện 400 dòng đầu':'')+')</td><td class="tien">'+tien(tcSum(ds))+'</td><td></td></tr></tbody></table></div>';
+   +'</tbody></table></div>';
   return h;
 }
 function tcSuaThu(id){
@@ -8776,7 +8777,7 @@ if (window.onFbReady) window.onFbReady();
 (function(){
   var t;
   function datHH(){ var h=document.querySelector('header'); if(h) document.documentElement.style.setProperty('--hH',h.offsetHeight+'px'); }
-  function ktra(){ datHH(); document.querySelectorAll('.cuonBang,.the').forEach(function(e){ if(!e.querySelector('table')) return; e.classList.toggle('cuonThat', e.scrollWidth>e.clientWidth+6); }); }
+  function ktra(){ datHH(); document.querySelectorAll('table').forEach(function(t){ if(!t.querySelector('thead tr.tongDinh')) return; var f=t.querySelector('thead tr'); if(f) t.style.setProperty('--khoTH',(Math.floor(f.getBoundingClientRect().height)-4)+'px'); }); document.querySelectorAll('.cuonBang,.the').forEach(function(e){ if(!e.querySelector('table')) return; e.classList.toggle('cuonThat', e.scrollWidth>e.clientWidth+6); }); }
   function hen(){ clearTimeout(t); t=setTimeout(ktra,250); }
   window.addEventListener('resize',hen); window.addEventListener('load',hen);
   if(window.MutationObserver) new MutationObserver(hen).observe(document.body,{childList:true,subtree:true});
